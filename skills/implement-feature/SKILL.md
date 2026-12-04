@@ -1,132 +1,164 @@
 ---
 name: implement-feature
-description: Plan and implement new features in a React frontend. Use when the user asks to implement a new feature, page, component, hook, store slice, or API integration. Enforces step-by-step planning with pseudocode, asks clarifying questions before coding, and follows the project's existing file/folder conventions.
+description: Plan and implement features in this React + Vite frontend - any new feature, page, component, hook, slice or API integration, and changes to existing ones. New files are TypeScript; edits to existing `.js`/`.jsx` files stay JavaScript. Enforces step-by-step planning with pseudocode, asks clarifying questions before coding, and follows the project's file/folder conventions.
 ---
 
 # Implement Feature
 
-Tech stack and code conventions live in the project's `CLAUDE.md` and `.claude/rules/` — read them first and do not repeat them here. This skill adds the workflow and default structure.
+Conventions live in `CLAUDE.md` and `.claude/rules/`; this skill adds the workflow and the TypeScript rules. Tooling (compiler config, ESLint, aliases, CI) is in [`TYPESCRIPT.md`](../../../TYPESCRIPT.md).
 
-**The project wins.** Every convention below is a default for when the project has no pattern of its own. If the codebase already does something differently and consistently, follow the codebase.
+**Model feature:** `src/pages/settings/pages/locationManagerPage/`. Read it for query keys, services, hooks, types, tests and fixtures.
+
+## Language
+
+- **New files:** TypeScript. Everything here applies.
+- **Edits to an existing `.js`/`.jsx` file:** stay JavaScript, unless the task is to convert it to TypeScript (for example a TS refactor). See [Writing JavaScript](#writing-javascript).
 
 ## Workflow
 
-1. **Clarify** — ask about anything ambiguous; never assume.
-2. **Locate** — map the work to the project's file tree. Find the closest existing feature and use it as the reference.
-3. **Plan** — write a numbered pseudocode plan covering files, data flow, state, routes, edge cases, and loading/empty/error states.
-4. **Confirm** — wait for user approval. In plan mode, also wait after each implemented step.
-5. **Implement** — follow project rules.
-6. **Verify** — manually walk loading/empty/error states, and RTL if the app supports it. Check: no new imports from a library the project is migrating away from; no consumer CSS overriding a shared component's own styling; no hardcoded px/hex where a design token exists (resolve the token to confirm its value, and snap to the nearest token rather than keeping the literal); no inline styles, no renamed props, no stray `console.log`. New styles use logical properties (`padding-inline`, `margin-inline-start`) rather than `left`/`right` plus a mirrored RTL block.
-7. **Changelog** — the last step of every feature. See below.
-
-## Changelog
-
-If the project keeps a changelog, add an entry for the finished feature in the **existing format and location** — copy the structure of the most recent entry. Create a new file only if that is how the project already splits it (per month, per release, …).
-
-Ask the user for the release version and deployment date — never guess them. If entries link a ticket, take the ticket id from the branch name when it carries one (`ABC-295-some-feature` → `ABC-295`); otherwise ask.
-
-If the project has no changelog, skip this step.
-
-## Clarifying questions (common gaps)
-
-- Does a similar component or hook already exist to reuse?
-- Is there a design (Figma, screenshot) to match, and which states does it cover?
-
-## Component library first
-
-If the project has a design system or shared component library, it is the source of truth. Find it (a `design-system/`, `ui/`, or `components/` folder, or a package in `package.json`) and **search its exports before you build anything.** Legacy code that bypasses it is migration debt, not a pattern to copy.
-
-- If the library genuinely has no equivalent, **stop and flag it as a gap** — never hand-roll a lookalike with matching CSS. This is the single most common failure.
-- **The library owns its components' styling.** Padding, radius, colour, border, shadow, and hover/selected/disabled states belong to the component. Never write consumer CSS to override them — if the render differs from the design, flag the divergence instead. Consumer CSS covers layout *between* components only: containers, gaps, margins, grid.
-- **Don't lean on a component's internal spacing** for your layout. If a component's internal padding changes, anything that relied on it silently breaks. The container declares its own `gap`.
-- If the project wraps a library component (e.g. a pagination wrapper that adds translation and data fallbacks), use the wrapper, not the raw component.
-
-### Contracts to check when switching components
-
-When replacing one component library with another (or a legacy component with a new one), check every call site for these — each is a silent bug, not a compile error:
-
-| Contract | What goes wrong |
-|---|---|
-| Handler signature | `onChange(value)` vs `onChange(event, value)`. A handler written for the other signature reads the wrong parameter and silently does nothing. |
-| `error` prop type | Some fields take a boolean, others **render the value** as the message. Passing `""` or a boolean to the second kind shows nothing or the wrong thing. Pass a message or `undefined`. |
-| Where refs and extra props go | Toggles/checkboxes often forward refs and spread props onto a visually hidden `<input>`. A tooltip or popover that clones its child to attach a ref ends up with a 1px hit target — wrap the child in a real element. |
-| Default rendered tag | A text component that defaults to `<p>`, nested in something that already renders a `<p>`, triggers `validateDOMNesting`. Fix at the call site (e.g. `as="span"`), never in the shared component. |
-| Compound component nesting | State CSS pinned to an exact depth (e.g. a trigger that must be the **immediate** child of its item) breaks when you add a wrapper. |
-
-## Component conventions
-
-- **Containers** — use whatever the project uses. If the component library ships no layout primitive (`Box`/`Stack`), a plain `<div className="…">` with layout in the stylesheet is correct. Remember a `Stack` supplied `display: flex` + `flex-direction` implicitly and a `div` supplies neither.
-- **Text** — if the library has a typography component, every standalone user-facing string goes through it with a library `variant`; no raw text styled by hardcoded font CSS. Text a library parent already styles (button label, chip, menu item, alert message) stays as-is — don't double-wrap.
-  - **`variant` sets the look, the tag sets the meaning.** If the typography component picks its HTML tag from `variant`, pass the tag explicitly whenever the meaning differs — a metric styled like a heading must not become a document heading. It looks identical, which is what makes it dangerous.
-- **Buttons, tooltips, date inputs, feedback toasts** — the library's version, not a legacy shared one and not a raw element. Check whether the library's toast/alert helper translates its message; if not, translate at the call site.
-- **List keys** — never key a mapped list on the array index, or on anything derived from it. Key on identity the data already carries: the item's `id` when it has one, otherwise the item's own value. Do not mint ids (`uuid` and friends) just to produce a key. Index keys attach component state to a position, so a removal shows the removed row's state on its neighbour. If an item carries neither an `id` nor a stable value, document the exception in a comment on the `key` line.
+1. **Clarify** — search the code first, then ask what it cannot tell you, in one batch: endpoint shape and paging, route / permission / feature flag, server state (React Query) vs shared UI state (Redux), list search / sort / filter / bulk delete (they change the paging rules), and new En/Ar copy.
+2. **Locate** — map the work to the feature folder in [`feature-structure.md`](../../rules/feature-structure.md).
+3. **Plan** — a numbered pseudocode plan: files, data flow, state, routes, edge cases, loading/empty/error states. Name every legacy JS module the new code imports.
+4. **Confirm** — wait for approval. In plan mode, also wait after each step.
+5. **Implement.**
+6. **Verify** — see [Verify](#verify).
+7. **Tests** — ask whether to write them with `test-feature`. Never unasked.
+8. **Finish** — see [Finish](#finish).
 
 ## Data flow
 
-Default, when the project uses a server-state library such as TanStack Query and has no other pattern:
+No `src/services/controllers/`. A component calls a TanStack Query hook, and the hook passes the service function straight in as `queryFn` / `mutationFn`. References: `locationManagerPage/managedLocationsList/queries/useGetManagedLocations.ts` and `mutations/useSyncManagedLocations.ts`.
 
-```
-component → query/mutation hook (colocated in the feature) → API module (the project's HTTP client)
-```
+- **Query keys:** one `queryKeys.ts` at the feature root exporting a nested key factory, so a family is invalidated by its prefix. Every builder takes its endpoint's params type, never `params?: unknown`. Reference: `locationManagerPage/queryKeys.ts`.
+- **Type the response on the endpoint** (`api.get<LocationsResponse>(url)`), not on the hook.
+- **No `mappers/` for passthroughs.** `select: (res) => res?.data` stays inline.
 
-The hook imports the API function and uses it as `queryFn` / `mutationFn` directly. No extra "controller" or "service" layer in between unless the project already has one.
+## TypeScript scope
 
-Hook naming: `useGetXxx`, `useCreateXxx`, `useUpdateXxx`, `useDeleteXxx`, `useExportXxx`.
+- New, self-contained files only: `.tsx` for JSX, `.ts` otherwise. Page entry is `Index.tsx` with a capital `I`. No barrel `index.ts` files, not even types-only ones (see frontend-conventions.md).
+- Existing `.js`/`.jsx` is never renamed, migrated or retro-typed. If the change belongs in one, write JavaScript. If the task only works by converting a file, stop and ask.
+- Redux (`src/utils/redux/`), routes (`src/router/`), existing `.js` services and `newServices.js` stay JS. `api.get<Response>(url)` types fine from a `.ts` caller.
+- A new endpoint group is TypeScript. Where its types go: [`feature-structure.md`](../../rules/feature-structure.md#where-types-live).
+- Never change `tsconfig.json`, `.eslintrc.cjs` or `vite.config.js` for a feature.
 
-### Three hook folders, split by primitive
+### The design system is typed
 
-A feature's hooks never share one folder. Split them by **what the hook calls**, not what it is named:
+- Never `@ts-expect-error` a DS call site. A DS type error is real: a wrong prop, a wrong handler signature (`onChange(value)`, not MUI's `(event, value)`), or a value outside a `variant`/`size` union. Read the component's `types.ts`.
+- Import prop types by name: `import type { TableColumn } from "src/design-system";`. Don't widen a DS union to `string`.
 
-```
-<feature>/
-  queries/      # every hook whose body calls useQuery / useInfiniteQuery
-  mutations/    # every hook whose body calls useMutation
-  hooks/        # everything else — composite/orchestration hooks, useQueryClient-only
-                # hooks, feature flags, form and handler hooks
-```
+### Legacy JS is consumed as-is
 
-- **The primitive decides, never the name.** A `useGetXxx` that calls `useMutation` (fired on demand, not cached) lives in `mutations/`, with a one-line comment saying why.
-- **`useQueryClient` alone is not a query.** A hook that only invalidates or reads the cache is orchestration and belongs in `hooks/`.
-- **No barrel files.** Import the hook by its own path; an `index` per folder just hides which primitive you are reaching for.
+Never declare, wrap, shim or re-export a legacy `.js` module with types, never edit it (not even a wrong JSDoc), and never bend new code around its inferred signature (dummy `children={null}` and the like). Import it plainly.
+
+`allowJs` infers every destructured param without a default as **required**, so rendering a legacy component from `.tsx` errors. Suppress at the usage site, with a reason, one per reported position:
+
+| Error kind | Where the directive goes |
+|---|---|
+| Whole element (`TS2739`, `TS2740`, `TS2741`) | `{/* @ts-expect-error … */}` on the line before the **opening tag** |
+| Single attribute | `// @ts-expect-error …` on the line before that **attribute** |
+| Hook or function call | `// @ts-expect-error …` before the offending argument or property line |
+
+Run `tsc` to find the position; a misplaced directive also fails with `TS2578`. Don't chase these by adding props.
+
+- **`.d.ts` for a legacy module** only when it states a signature `tsc` cannot infer and a reader learns what the module accepts (generic hook overloads, a callable translation signature). Props typed `unknown` with a `[key: string]: unknown` index signature are banned.
+- **Four or more** `@ts-expect-error` sites for one legacy component means migrate it to the DS, not declare it.
+
+## Typing rules
+
+The repo config is loose: `strict` is `false` and `no-explicit-any` is `off`. Verify re-arms the lint rules from the command line, but not `strict`.
+
+- No `any`, no `!` (use `| undefined` and `?.`), no `@ts-ignore`.
+- `unknown` is a last resort too: it hides the shape just like `any`. Write the real type. Use `unknown` only when the shape truly can't be known (a `catch` error, raw `JSON.parse` output), and narrow it right away.
+- Explicit props, params and non-trivial return types. No `React.FC`.
+- `import type` / `export type` for type-only imports (`isolatedModules`).
+- `type` over `interface`, no `I` prefix, string-literal unions over `enum`.
+- Redux: type the `useSelector` state parameter with the slice shape.
+- **Generic type parameters** are `T` + a name (`TItem`, `TResponse`), never a bare `T`. Type aliases keep plain names.
+- **A single-parameter generic goes on a function type, not the arrow.** `vite.config.js` runs esbuild's `tsx` loader on `.ts` too, so `= <TData>(` parses as JSX and the dev server fails; `tsc` never reports it. Prettier strips `<TData,>` and lint rejects `<TData extends unknown>`. Use a type alias: `type Fn = <TData>(items: TData[]) => TData[]; export const fn: Fn = (items) => …`. Two type parameters parse fine. Check with `npx esbuild <file> --loader:.ts=tsx`.
+- **`satisfies`** only when something reads the narrower type (`keyof typeof X` over an index signature). Otherwise annotate.
+- **Yup:** bind each schema to its form-values type with `Yup.ObjectSchema<FormValues>`. Where `when()` or an untyped `.test()` blocks that, use a key-coverage guard, `(mode): Record<keyof FormValues, Yup.AnySchema> => ({ … })`, with an entry for every field. `as unknown as Yup.ObjectSchema<…>` is banned.
+- **Storybook:** `Meta<typeof Component>` and `StoryObj<typeof meta>`.
+- **A TS refactor is not a DS migration.** Say which one at Plan. A converted `.tsx` that keeps `@mui/*` or `sx` is declared debt in the plan. New `.tsx` has zero MUI.
+
+## Imports
+
+Relative inside the feature folder, `src/...` outside it. Never `src/pages/<ThisFeature>/…` and never a short alias (`utils/`, `pages/`) in a new file.
 
 ## Translation keys
 
-If the app is translated, **never inline a translation key string.** Every key goes into a `SCREAMING_CASE` constant and the call site reads the constant:
+Never inline a key string. Every key fed to `lucLocal` / `t` / `useSafeTranslation` (including DS `alert` and a field's `error`) is a `SCREAMING_CASE` constant:
 
-```jsx
-// no
-<Text>{t("dashboard.filters.tooltip_title")}</Text>
-
-// yes
-const TOOLTIP_TITLE_KEY = "dashboard.filters.tooltip_title";
-<Text>{t(TOOLTIP_TITLE_KEY)}</Text>
+```tsx
+const TOOLTIP_TITLE_KEY = "socialListening.quick_search_new.tooltip_title";
+<Typography>{lucLocal(TOOLTIP_TITLE_KEY)}</Typography>
 ```
 
-- **Scope follows the usual rule.** A key used by one file is declared above the component in that file; a key used by two or more, or a whole group of them, moves to the feature's constants file.
-- **Name for the string, not the location.** `SAVE_AND_APPLY_KEY`, not `BUTTON_2_KEY`. Suffix `_KEY` for one key, `_KEYS` for a map.
-- **Why:** a dotted key is a magic string the compiler and linter cannot see. Named once, a rename is one edit, a typo shows up as an undefined identifier instead of a silently untranslated key rendering its own path to the user, and every string the screen can show is greppable in one place.
-- This covers anything fed to the translation function, including keys passed to toast helpers and to a field's `error` prop.
+- One file uses it: declare it above the component. Two or more, or a group: the feature's `helpers/constants.ts` (`.js` in JavaScript). An existing feature keeps the constants file it has.
+- Name it for the string (`SAVE_AND_APPLY_KEY`, not `BUTTON_2_KEY`). `_KEY` for one, `_KEYS` for a map.
+- Type a key map `Record<string, string>`, keyed off the same constants. Reference: `LOCATION_MANAGER_ERROR_MESSAGES` in `locationManagerPage/helpers/constants.ts`.
 
-## Component file organization
+## Writing JavaScript
 
-Organize non-trivial component files into labeled `//#region <Name>` / `//#endregion` blocks so each concern is scannable and collapsible.
+When the change belongs in an existing `.js`/`.jsx` file:
 
-- Only region what earns it — small components need no regions; add them as a file grows past a scannable size.
-- Rename regions to fit the feature; keep the coarse ordering (state → derived → queries → handlers → setup → effects → JSX).
-- Annotate non-obvious refs/values with a one-line intent comment (why it exists), not a mechanism explanation.
+- `.js`/`.jsx`. Skip TypeScript scope and Typing rules.
+- Services: add to the existing `src/services/api/<resource>.js`, or a new `.js` beside it.
+- Same key factory (`queryKeys.js`), hook folders and naming. JS reference: `src/pages/SurveyBuilder/hooks/useUpdateLogoSurvey.js`.
+- Tests are `.test.js(x)`, following `test-feature`.
+- Verify: plain `npx eslint <changed files>`, no typecheck.
 
-## File placement
+## Verify
 
-Follow the project's existing layout — find where the nearest similar feature put each concern. Default when there is no clear pattern:
+Lint and rules: judge only the files this feature touched.
 
-| Concern                | Location                                                  |
-| ---------------------- | --------------------------------------------------------- |
-| Page (top-level route) | `<pages>/<FeatureName>/` + colocated subfolders           |
-| Reusable component     | The shared components folder                              |
-| `useQuery` hook        | The feature's `queries/` folder                           |
-| `useMutation` hook     | The feature's `mutations/` folder                         |
-| Any other custom hook  | The feature's `hooks/` folder, or the global hooks folder |
-| API endpoint           | The project's API/services folder, one module per resource |
-| Styles                 | Sibling stylesheet next to the component                  |
+- **Lint** the changed files, never `npm run lint`:
+  ```
+  npx eslint --rule '{"@typescript-eslint/no-explicit-any":"error","@typescript-eslint/no-non-null-assertion":"error"}' <changed files or the feature folder>
+  ```
+- **Types:** full `npm run typecheck`, never filtered. For each error, check whether this feature caused it (compare with the base branch). Fix ours, report the rest.
+- **Compile:** changed pages load in the dev server with no error overlay.
+- **Tests:** if the feature already has tests, `npx vitest run --mode staging --maxWorkers=3 <feature>/tests`.
+- **Rules:** read the diff against `CLAUDE.md` and `.claude/rules/`.
+- **Nullability**, by hand, since `strict` is off: optional and paginated response values handled as absent (`?? 0`, not `a?.b > 1`); array indexes and `.find()` results treated as possibly missing; no index or comparison built from an optional value.
+- **Dependency direction:** `grep -r "src/pages" src/services/api/<domain>` returns nothing.
+- **States in the browser:** loading, empty, error, RTL, and deleting the last row on a page. Only when you can open the app.
 
-Colocate everything inside the feature folder; promote to a shared folder only when reused across features.
+Report only what you ran. Done when these are clean, existing tests pass, and `git status` shows added files, not `.js` → `.ts` renames.
+
+## Finish
+
+### Changelog
+
+Add a block to `Changelog/<year>/Changelog-<Mon>.md` (`Sep`, `Oct`, … but `June` and `July` in full). A new month file starts with `# Changelog – <Month> <Year>`; otherwise append at the end. Ask for the release version and deployment date, never guess. The Jira ticket comes from the branch name (`PROJ-123-Location-Management` → `PROJ-123`).
+
+```md
+## Release Version: <v5.4.0>
+
+**Deployment Date:** 2026-09-22
+
+| Jira Ticket                                             | Summary                                          |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| [PROJ-123](https://your-org.atlassian.net/browse/PROJ-123) | Location Manager |
+
+---
+```
+
+One block per release, one row per ticket. Keep the angle brackets and the `---`. The summary is a short human title.
+
+### PR summary
+
+Print it in chat, ready to paste, based on `git diff` against the base branch. Leave out empty sections; no praise.
+
+```md
+## Summary
+<1–3 sentences: what changed and why>
+
+## Changes
+- <grouped by area>
+
+## Verification
+- <checks run and their result>
+
+## Flags
+- <DS gaps, snapped tokens (old → new), legacy debt left in place, decisions for the reviewer>
+```

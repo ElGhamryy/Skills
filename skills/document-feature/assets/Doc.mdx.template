@@ -1,0 +1,15 @@
+{/*
+  One .mdx per .md. Generated from the .md — never hand-edited.
+  Adjust the design-system/docs paths for this feature's depth (count the
+  segments from this file up to src/, then down into design-system/docs).
+*/}
+import { Meta, Markdown } from "@storybook/addon-docs/blocks";
+import { DocsPageSkin } from "../../../../../design-system/docs/DocsPageSkin";
+import { DocsFigure } from "../../../../../design-system/docs/DocsFigure";
+import someFigureSvg from "./diagrams/some-figure-dark.svg?raw";
+
+<Meta title="Features/<Feature Name>/<Doc Name>" />
+
+<DocsPageSkin />
+
+{/* Body copied verbatim from the .md, with four rewrites — see SKILL.md. */}
