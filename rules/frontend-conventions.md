@@ -30,10 +30,10 @@ All design system rules live in [design-system.md](design-system.md). Read it be
 - Use single-dash kebab-case class names (`class-name`).
 - Do not use underscores (`class__name`) or double-dashes (`class--name`) in class names.
 - NEVER use `!important`. Win the cascade with your own unique class names, or restructure the markup so the override is not needed.
-  - Never use it to beat a DS component's styling, and see "Global CSS you cannot beat" in [design-system.md](design-system.md) for the one app-global case.
+  - Never use it to beat a DS component's styling, and see "Global CSS you cannot beat" in [design-system.md](design-system.md) for global `!important` rules.
 
-- **Directional layout uses logical properties, not a mirrored copy.** Write `padding-inline`, `margin-inline-start/end`, `border-inline-start`, `inset-inline-*` — never `left`/`right`/`margin-left`/`padding-right` followed by an `@include ar` block that flips them. One rule then covers both directions. This is the design system's own mandated strategy (`src/design-system/agent/CLAUDE.md` § RTL strategy), and it's what replaced the legacy pattern during migration. The one sanctioned exception is `transform: translate(±N, …)` for an animated thumb, which does need an explicit `[dir="rtl"]` rule with the value negated.
-  - ~330 existing stylesheets still use the `@include ar` / `html[lang="ar"] &` flip (the mixin lives in `src/styles/mixins.scss`). That's legacy, not a target to match, and not something to go migrate — just don't add more.
+- **Directional layout uses logical properties, not a mirrored copy.** Write `padding-inline`, `margin-inline-start/end`, `border-inline-start`, `inset-inline-*` — never `left`/`right`/`margin-left`/`padding-right` followed by an RTL block (a flip mixin or `[dir="rtl"] &`) that flips them. One rule then covers both directions. If the design system documents an RTL strategy, follow it. The one sanctioned exception is `transform: translate(±N, …)` for an animated thumb, which does need an explicit `[dir="rtl"]` rule with the value negated.
+  - Existing stylesheets may still use a flip mixin or an `html[lang="…"] &` override. That's legacy, not a target to match, and not something to go migrate — just don't add more.
 
 - Never write a `.Mui*` selector in new SCSS. See [design-system.md](design-system.md).
 
@@ -50,8 +50,8 @@ All design system rules live in [design-system.md](design-system.md). Read it be
 
 ### Paginated lists
 
-- Deleting the last row on a page must step back one page. Never leave the user on an emptied or out-of-range page. Detect it from the current page's rows, not the total count: `rows?.length === 1 && page > 1`. On page 1 do nothing extra — the refetch renders the empty state. Out-of-range is not cosmetic: the API rejects it (e.g. `WRONG_PAGE_PARAMS`) and the page can render NotFound. This applies to bulk delete too — if every row on the page went, step back.
-- When the page lives in a URL param, navigate to `page - 1` and let the list refetch from the new param (reference: `OptionsDropDown.jsx` → `handleAcceptDeleteModal`):
+- Deleting the last row on a page must step back one page. Never leave the user on an emptied or out-of-range page. Detect it from the current page's rows, not the total count: `rows?.length === 1 && page > 1`. On page 1 do nothing extra — the refetch renders the empty state. Out-of-range is not cosmetic: the API may reject it and the page can render a not-found state. This applies to bulk delete too — if every row on the page went, step back.
+- When the page lives in a URL param, navigate to `page - 1` and let the list refetch from the new param:
 
 ```js
 if (rows?.length === 1) {
@@ -63,7 +63,7 @@ if (rows?.length === 1) {
 }
 ```
 
-- When the page lives in React state, invalidate but skip the refetch of the page you are leaving — `refetchType: "none"` matters, without it the out-of-range page fires one wasted request before the clamp lands (reference: `ManagedLocationsList.tsx` → `handleDeleteSuccess`):
+- When the page lives in React state, invalidate but skip the refetch of the page you are leaving — `refetchType: "none"` matters, without it the out-of-range page fires one wasted request before the clamp lands:
 
 ```ts
 const isPageEmptied = rows?.length === 1 && page > 1;

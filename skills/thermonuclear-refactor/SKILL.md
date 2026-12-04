@@ -17,7 +17,7 @@ Restructure refactors only. A TS port or DS migration keeps its parity rules (th
 ## Inputs
 
 - The refactor folder. Ask if it was not given.
-- The prod reference: the old folder while it still exists side by side, otherwise the merge-base with `origin/master`. Fetch first, and diff against the merge-base, not master's tip.
+- The prod reference: the old folder while it still exists side by side, otherwise the merge-base with the main branch (e.g. `origin/main`). Fetch first, and diff against the merge-base, not the main branch's tip.
 
 ## Goal
 
@@ -25,7 +25,7 @@ Be ambitious. Look for the move that makes whole branches, helpers, modes or lay
 
 ## Steps
 
-1. **Checks.** Run `npm run typecheck` (full, never filtered), `npx eslint <refactor folder>` and `npx vitest run --mode staging --maxWorkers=3 <tests folder>`. Note the counts.
+1. **Checks.** Run the project's full typecheck script (e.g. `npm run typecheck`, never filtered), `npx eslint <refactor folder>` and the project's test script on the tests folder (e.g. `npx vitest run <tests folder>`). Note the counts.
 2. **Move map.** List what moved and what was rewritten. A move is not a finding.
 3. **Parity.** Compare each rewritten file with the prod reference. A difference in behaviour or look is either in `CHANGE_LOG.md` or a High finding. Only what the refactor caused counts. Anything that behaves the same on prod goes to a separate "prod bugs" list.
 4. **Structure.** Ask every question below of each rewritten area.
@@ -37,7 +37,7 @@ Be ambitious. Look for the move that makes whole branches, helpers, modes or lay
 - Did a file pass 1,000 lines, or could a big one split into components and hooks?
 - Are there one-off `if`s in busy flows, or the same condition in several places?
 - Is each piece in the folder `feature-structure.md` says?
-- Does it reuse what already exists: DS components, `CustomPagination`, the `alert` singleton, existing hooks and helpers?
+- Does it reuse what already exists: DS components, the project's pagination wrapper, the `alert` singleton, existing hooks and helpers?
 - Do the types say what the data really is: no casts, `any`, needless optionals or guessing fallbacks?
 - Do independent requests run in parallel, and does state that changes together update together?
 - Does every wrapper and abstraction earn its place?

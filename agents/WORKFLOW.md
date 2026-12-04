@@ -65,7 +65,7 @@ Next chat: paste the handoff prompt the last chat gave you. It reads `<feature-r
 
 Run the reviewer alone: ask in a normal session, e.g. "use the feature-reviewer agent with angle A on my current diff" (no angle: it does both).
 
-Not available in git worktrees, because `.claude/` is gitignored.
+Not available in git worktrees if your project gitignores `.claude/`.
 
 ## Change it
 

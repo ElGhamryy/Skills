@@ -5,9 +5,9 @@ description: Plan and implement features in this React + Vite frontend - any new
 
 # Implement Feature
 
-Conventions live in `CLAUDE.md` and `.claude/rules/`; this skill adds the workflow and the TypeScript rules. Tooling (compiler config, ESLint, aliases, CI) is in [`TYPESCRIPT.md`](../../../TYPESCRIPT.md).
+Conventions live in `CLAUDE.md` and `.claude/rules/`; this skill adds the workflow and the TypeScript rules. Tooling (compiler config, ESLint, aliases, CI) follows the project's own config.
 
-**Model feature:** `src/pages/settings/pages/locationManagerPage/`. Read it for query keys, services, hooks, types, tests and fixtures.
+**Model feature:** `<model-feature>`, the project's reference feature. Read it for query keys, services, hooks, types, tests and fixtures.
 
 ## Language
 
@@ -16,7 +16,7 @@ Conventions live in `CLAUDE.md` and `.claude/rules/`; this skill adds the workfl
 
 ## Workflow
 
-1. **Clarify** — search the code first, then ask what it cannot tell you, in one batch: endpoint shape and paging, route / permission / feature flag, server state (React Query) vs shared UI state (Redux), list search / sort / filter / bulk delete (they change the paging rules), and new En/Ar copy.
+1. **Clarify** — search the code first, then ask what it cannot tell you, in one batch: endpoint shape and paging, route / permission / feature flag, server state (React Query) vs shared UI state (Redux), list search / sort / filter / bulk delete (they change the paging rules), and new copy in every supported language.
 2. **Locate** — map the work to the feature folder in [`feature-structure.md`](../../rules/feature-structure.md).
 3. **Plan** — a numbered pseudocode plan: files, data flow, state, routes, edge cases, loading/empty/error states. Name every legacy JS module the new code imports.
 4. **Confirm** — wait for approval. In plan mode, also wait after each step.
@@ -27,17 +27,17 @@ Conventions live in `CLAUDE.md` and `.claude/rules/`; this skill adds the workfl
 
 ## Data flow
 
-No `src/services/controllers/`. A component calls a TanStack Query hook, and the hook passes the service function straight in as `queryFn` / `mutationFn`. References: `locationManagerPage/managedLocationsList/queries/useGetManagedLocations.ts` and `mutations/useSyncManagedLocations.ts`.
+No `src/services/controllers/`. A component calls a TanStack Query hook, and the hook passes the service function straight in as `queryFn` / `mutationFn`. References: the `queries/` and `mutations/` folders of `<model-feature>`.
 
-- **Query keys:** one `queryKeys.ts` at the feature root exporting a nested key factory, so a family is invalidated by its prefix. Every builder takes its endpoint's params type, never `params?: unknown`. Reference: `locationManagerPage/queryKeys.ts`.
-- **Type the response on the endpoint** (`api.get<LocationsResponse>(url)`), not on the hook.
+- **Query keys:** one `queryKeys.ts` at the feature root exporting a nested key factory, so a family is invalidated by its prefix. Every builder takes its endpoint's params type, never `params?: unknown`. Reference: `<model-feature>/queryKeys.ts`.
+- **Type the response on the endpoint** (`api.get<OrdersResponse>(url)`), not on the hook.
 - **No `mappers/` for passthroughs.** `select: (res) => res?.data` stays inline.
 
 ## TypeScript scope
 
 - New, self-contained files only: `.tsx` for JSX, `.ts` otherwise. Page entry is `Index.tsx` with a capital `I`. No barrel `index.ts` files, not even types-only ones (see frontend-conventions.md).
 - Existing `.js`/`.jsx` is never renamed, migrated or retro-typed. If the change belongs in one, write JavaScript. If the task only works by converting a file, stop and ask.
-- Redux (`src/utils/redux/`), routes (`src/router/`), existing `.js` services and `newServices.js` stay JS. `api.get<Response>(url)` types fine from a `.ts` caller.
+- Redux, routes (`src/router/`) and existing `.js` services stay JS. `api.get<Response>(url)` types fine from a `.ts` caller.
 - A new endpoint group is TypeScript. Where its types go: [`feature-structure.md`](../../rules/feature-structure.md#where-types-live).
 - Never change `tsconfig.json`, `.eslintrc.cjs` or `vite.config.js` for a feature.
 
@@ -65,7 +65,7 @@ Run `tsc` to find the position; a misplaced directive also fails with `TS2578`. 
 
 ## Typing rules
 
-The repo config is loose: `strict` is `false` and `no-explicit-any` is `off`. Verify re-arms the lint rules from the command line, but not `strict`.
+If the repo config is loose (`strict` off, `no-explicit-any` off), Verify re-arms the lint rules from the command line, but not `strict`.
 
 - No `any`, no `!` (use `| undefined` and `?.`), no `@ts-ignore`.
 - `unknown` is a last resort too: it hides the shape just like `any`. Write the real type. Use `unknown` only when the shape truly can't be known (a `catch` error, raw `JSON.parse` output), and narrow it right away.
@@ -74,7 +74,7 @@ The repo config is loose: `strict` is `false` and `no-explicit-any` is `off`. Ve
 - `type` over `interface`, no `I` prefix, string-literal unions over `enum`.
 - Redux: type the `useSelector` state parameter with the slice shape.
 - **Generic type parameters** are `T` + a name (`TItem`, `TResponse`), never a bare `T`. Type aliases keep plain names.
-- **A single-parameter generic goes on a function type, not the arrow.** `vite.config.js` runs esbuild's `tsx` loader on `.ts` too, so `= <TData>(` parses as JSX and the dev server fails; `tsc` never reports it. Prettier strips `<TData,>` and lint rejects `<TData extends unknown>`. Use a type alias: `type Fn = <TData>(items: TData[]) => TData[]; export const fn: Fn = (items) => …`. Two type parameters parse fine. Check with `npx esbuild <file> --loader:.ts=tsx`.
+- **A single-parameter generic goes on a function type, not the arrow.** If the Vite config runs esbuild's `tsx` loader on `.ts` too, `= <TData>(` parses as JSX and the dev server fails; `tsc` never reports it. Prettier strips `<TData,>` and lint rejects `<TData extends unknown>`. Use a type alias: `type Fn = <TData>(items: TData[]) => TData[]; export const fn: Fn = (items) => …`. Two type parameters parse fine. Check with `npx esbuild <file> --loader:.ts=tsx`.
 - **`satisfies`** only when something reads the narrower type (`keyof typeof X` over an index signature). Otherwise annotate.
 - **Yup:** bind each schema to its form-values type with `Yup.ObjectSchema<FormValues>`. Where `when()` or an untyped `.test()` blocks that, use a key-coverage guard, `(mode): Record<keyof FormValues, Yup.AnySchema> => ({ … })`, with an entry for every field. `as unknown as Yup.ObjectSchema<…>` is banned.
 - **Storybook:** `Meta<typeof Component>` and `StoryObj<typeof meta>`.
@@ -86,16 +86,16 @@ Relative inside the feature folder, `src/...` outside it. Never `src/pages/<This
 
 ## Translation keys
 
-Never inline a key string. Every key fed to `lucLocal` / `t` / `useSafeTranslation` (including DS `alert` and a field's `error`) is a `SCREAMING_CASE` constant:
+Never inline a key string. Every key fed to the translation function `t()` (including DS `alert` and a field's `error`) is a `SCREAMING_CASE` constant:
 
 ```tsx
-const TOOLTIP_TITLE_KEY = "socialListening.quick_search_new.tooltip_title";
-<Typography>{lucLocal(TOOLTIP_TITLE_KEY)}</Typography>
+const TOOLTIP_TITLE_KEY = "orders.list.tooltip_title";
+<Typography>{t(TOOLTIP_TITLE_KEY)}</Typography>
 ```
 
 - One file uses it: declare it above the component. Two or more, or a group: the feature's `helpers/constants.ts` (`.js` in JavaScript). An existing feature keeps the constants file it has.
 - Name it for the string (`SAVE_AND_APPLY_KEY`, not `BUTTON_2_KEY`). `_KEY` for one, `_KEYS` for a map.
-- Type a key map `Record<string, string>`, keyed off the same constants. Reference: `LOCATION_MANAGER_ERROR_MESSAGES` in `locationManagerPage/helpers/constants.ts`.
+- Type a key map `Record<string, string>`, keyed off the same constants. Example: `ORDERS_ERROR_MESSAGES` in the feature's `helpers/constants.ts`.
 
 ## Writing JavaScript
 
@@ -103,7 +103,7 @@ When the change belongs in an existing `.js`/`.jsx` file:
 
 - `.js`/`.jsx`. Skip TypeScript scope and Typing rules.
 - Services: add to the existing `src/services/api/<resource>.js`, or a new `.js` beside it.
-- Same key factory (`queryKeys.js`), hook folders and naming. JS reference: `src/pages/SurveyBuilder/hooks/useUpdateLogoSurvey.js`.
+- Same key factory (`queryKeys.js`), hook folders and naming.
 - Tests are `.test.js(x)`, following `test-feature`.
 - Verify: plain `npx eslint <changed files>`, no typecheck.
 
@@ -115,9 +115,9 @@ Lint and rules: judge only the files this feature touched.
   ```
   npx eslint --rule '{"@typescript-eslint/no-explicit-any":"error","@typescript-eslint/no-non-null-assertion":"error"}' <changed files or the feature folder>
   ```
-- **Types:** full `npm run typecheck`, never filtered. For each error, check whether this feature caused it (compare with the base branch). Fix ours, report the rest.
+- **Types:** the project's full typecheck script (e.g. `npm run typecheck`), never filtered. For each error, check whether this feature caused it (compare with the base branch). Fix ours, report the rest.
 - **Compile:** changed pages load in the dev server with no error overlay.
-- **Tests:** if the feature already has tests, `npx vitest run --mode staging --maxWorkers=3 <feature>/tests`.
+- **Tests:** if the feature already has tests, run them with the project's test script (e.g. `npx vitest run <feature>/tests`).
 - **Rules:** read the diff against `CLAUDE.md` and `.claude/rules/`.
 - **Nullability**, by hand, since `strict` is off: optional and paginated response values handled as absent (`?? 0`, not `a?.b > 1`); array indexes and `.find()` results treated as possibly missing; no index or comparison built from an optional value.
 - **Dependency direction:** `grep -r "src/pages" src/services/api/<domain>` returns nothing.
@@ -129,21 +129,9 @@ Report only what you ran. Done when these are clean, existing tests pass, and `g
 
 ### Changelog
 
-Add a block to `Changelog/<year>/Changelog-<Mon>.md` (`Sep`, `Oct`, … but `June` and `July` in full). A new month file starts with `# Changelog – <Month> <Year>`; otherwise append at the end. Ask for the release version and deployment date, never guess. The Jira ticket comes from the branch name (`PROJ-123-Location-Management` → `PROJ-123`).
+Add a block to the project's changelog, following its existing format. Ask for the release version and deployment date, never guess. The Jira ticket comes from the branch name (`PROJ-123-orders-list` → `PROJ-123`) and links to `https://your-org.atlassian.net/browse/PROJ-123`.
 
-```md
-## Release Version: <v5.4.0>
-
-**Deployment Date:** 2026-09-22
-
-| Jira Ticket                                             | Summary                                          |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| [PROJ-123](https://your-org.atlassian.net/browse/PROJ-123) | Location Manager |
-
----
-```
-
-One block per release, one row per ticket. Keep the angle brackets and the `---`. The summary is a short human title.
+One block per release, one row per ticket. The summary is a short human title.
 
 ### PR summary
 

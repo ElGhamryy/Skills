@@ -40,8 +40,8 @@ Use it when you review a diff, and as a self-check before handing work to review
 
 ### Locale, layout, access
 
-18. **High.** Every new string in En and Ar; nothing untranslated reaches the screen.
-19. **High.** Arabic and RTL correct at 1440, 1024, 768.
+18. **High.** Every new string in every supported language; nothing untranslated reaches the screen.
+19. **High.** RTL languages and layout correct at the project's supported screen widths.
 20. **Medium.** Interactive elements: label, keyboard, focus.
 21. **Medium.** DS component used where one exists; DS contracts kept; no override of DS chrome.
 

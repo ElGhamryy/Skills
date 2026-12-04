@@ -1,6 +1,6 @@
 ---
 name: document-feature
-description: Generate or refresh feature-level documentation for this React frontend - a black-box conceptual overview, a detailed architecture doc, and a business-requirements doc, with branded SVG diagrams drawn by the diagram-design skill and published as Storybook MDX pages. Use whenever the user asks to "document this feature/page/component", "write up how X works", "explain the architecture of X", wants data-flow or architecture diagrams for part of the codebase, or just finished building a feature that has no docs/ folder yet. Docs live in a docs/ subdirectory colocated with the feature (e.g. src/pages/socialListing/QuickSearch/docs/).
+description: Generate or refresh feature-level documentation for a React frontend - a black-box conceptual overview, a detailed architecture doc, and a business-requirements doc, with branded SVG diagrams drawn by the diagram-design skill and published as Storybook MDX pages. Use whenever the user asks to "document this feature/page/component", "write up how X works", "explain the architecture of X", wants data-flow or architecture diagrams for part of the codebase, or just finished building a feature that has no docs/ folder yet. Docs live in a docs/ subdirectory colocated with the feature (e.g. src/pages/orders/OrdersList/docs/).
 ---
 
 # Document Feature
@@ -25,9 +25,9 @@ Inside `<feature-root>/docs/` (create it if missing):
 
 **The `.md` is the source of truth.** It is what a reader sees browsing the repo or a pull request. The `.mdx` is derived from it and must never be hand-edited — see *Generating the .mdx* below.
 
-Reference implementation: `src/pages/settings/pages/locationManagerPage/docs/`.
+Reference implementation: an existing feature `docs/` folder in this shape, if the project has one.
 
-> Superseded: older `docs/` folders in this repo bundle all three documents into one Storybook page via a `.stories.js` whose `parameters.docs.description.component` concatenates `?raw` markdown imports. That produced one enormous untitled page with no table of contents. Don't add more. Migrating existing ones is optional and out of scope unless asked.
+> Superseded: some older `docs/` folders bundle all three documents into one Storybook page via a `.stories.js` whose `parameters.docs.description.component` concatenates `?raw` markdown imports. That produced one enormous untitled page with no table of contents. Don't add more. Migrating existing ones is optional and out of scope unless asked.
 
 ## Workflow
 
@@ -36,16 +36,16 @@ Reference implementation: `src/pages/settings/pages/locationManagerPage/docs/`.
 3. **Draft the three `.md` files** — see below. Write them complete, with plain `![alt](./diagrams/<slug>.svg)` placeholders where figures go.
 4. **Draw the figures** with the `diagram-design` skill — see *Diagrams*.
 5. **Generate the `.mdx`** from each `.md` — see *Generating the .mdx*.
-6. **Validate**: `npx vitest run --mode staging .claude/skills/diagram-design/validate`
+6. **Validate**: `npx vitest run .claude/skills/diagram-design/validate`
 7. **Flag for review.** Say which sections are inferred and need human sign-off, especially in `BusinessRequirements.md`.
 
 ## Diagrams
 
-**Use the `diagram-design` skill. Not Mermaid.** It is installed at `.claude/skills/diagram-design/` and already skinned to the project DS — brand-blue accent, Figtree, slate neutrals, DS error red, gold for hooks and functions. A Mermaid block in a new doc is a regression: it renders with Mermaid's own palette and auto-layout, matching neither the product nor the other figures.
+**Use the `diagram-design` skill. Not Mermaid.** It is installed at `.claude/skills/diagram-design/` and skinned to the project's design system (colors, font, neutrals). A Mermaid block in a new doc is a regression: it renders with Mermaid's own palette and auto-layout, matching neither the product nor the other figures.
 
-Read that skill's `MAINTAINING.md` **before** drawing. It carries the rules that cost real defects to learn.
+Read that skill's `MAINTAINING.md` **before** drawing. It carries the rules learned from real defects.
 
-Pick the visual type from the skill's own guide (39 of them). The common ones here:
+Pick the visual type from the skill's own guide. The common ones here:
 
 | Showing | Visual type |
 |---|---|
@@ -58,7 +58,7 @@ Pick the visual type from the skill's own guide (39 of them). The common ones he
 
 Non-negotiables, all enforced by `validate/`:
 
-- **Two variants per figure.** `<slug>.svg` (light) goes in the `.md`; `<slug>-dark.svg` goes in the `.mdx`, because Storybook docs render on the navy `DocsPageSkin` surface and a light SVG is a white slab on it. Derive the dark one with `pipeline/darken.py` — never hand-write it.
+- **Two variants per figure.** `<slug>.svg` (light) goes in the `.md`; `<slug>-dark.svg` goes in the `.mdx`, because Storybook docs render on the dark `DocsPageSkin` surface and a light SVG is a white slab on it. Derive the dark one with `pipeline/darken.py` — never hand-write it.
 - **Delete the intermediate `.html`.** The skill generates one and exports the SVG from it; `pipeline/export_svg.py --clean` removes it after verifying the export. Shipping both leaves two unlinked copies of one drawing, and the one nothing renders goes stale.
 - **Colours come from the skin**, never from taste. `references/style-guide.md` is the source of truth and records why each value is what it is.
 - **Budgets**: 9 nodes, 12 arrows, 2 accent elements per figure; sequence diagrams also cap at 5 lifelines and 1 combined fragment. Over budget means split into overview + detail, not shrink the type.
@@ -71,7 +71,7 @@ Cost check before you draw: each figure is hand-authored SVG, so it is minutes o
 Prose, headings, lists and fenced code carry over **unchanged**. Four rewrites, and one precondition. The full specification with worked examples is in `.claude/skills/diagram-design/README.md` § *Rule — the `.mdx` is derived from the `.md`, always*. In summary:
 
 1. **Header** — imports (`Meta`, `Markdown`, `DocsPageSkin`, `DocsFigure`, one `?raw` import per figure pointing at the **dark** variant), then `<Meta title />`, then `<DocsPageSkin />`. Start from `assets/Doc.mdx.template`. `DocsPageSkin` and `DocsFigure` are **shared** — import them from `design-system/docs`, never copy them into the feature's folder. Do **not** put `parameters={{ docs: { toc } }}` on `<Meta>`: the block only reads `of`, so on a docs-only page it is silently ignored and the rail comes from `.storybook/preview.js` instead.
-2. **Tables** → `<Markdown>{`…`}</Markdown>`. Storybook 7+ dropped `remark-gfm`, so a native markdown table renders as raw pipe text. Escape every backtick and `${` inside — one stray backtick ends the template literal and the page fails with a bare "Unable to index".
+2. **Tables** → `<Markdown>{`…`}</Markdown>`. Storybook MDX does not include `remark-gfm`, so a native markdown table renders as raw pipe text. Escape every backtick and `${` inside — one stray backtick ends the template literal and the page fails with a bare "Unable to index".
 3. **Images** → `<DocsFigure svg={slugSvg} caption={"alt text"} />`, importing `<slug>-dark.svg?raw`. It ships its own expand toggle, so authors do nothing per figure.
 4. **Sibling `.md` links** → `?path=/docs/<storybook-id>`.
 5. **Precondition**: no bare `<` or `{` outside code spans — native MDX parses prose as JSX. Check with the snippet in that README; do not use a line-based tool, which cannot strip multi-line fences and reports false positives.

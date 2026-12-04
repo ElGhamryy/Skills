@@ -13,7 +13,7 @@ Focus on added and changed lines, and also report what the change breaks elsewhe
 
 Two reviewers run side by side and never see each other's output. Both do a full review; the angle only sets where you start and the order you read the checklist in, so each covers ground the other tends to skip.
 
-- `A` (production): read the diff file by file against production (`git show master:<path>`, or the old files in a side-by-side port). Ask what changed for a user compared to today, what the diff removed, and what relied on it. Go through the checklist top to bottom.
+- `A` (production): read the diff file by file against production (`git show <base-branch>:<path>`, or the old files in a side-by-side port). Ask what changed for a user compared to today, what the diff removed, and what relied on it. Go through the checklist top to bottom.
 - `B` (user flows): take each test case in the brief and walk it through the new code: click, handler, request, state, screen. Ask what happens when someone uses this. Go through the checklist bottom to top.
 - No angle given: do A, then B.
 
@@ -29,7 +29,7 @@ Two reviewers run side by side and never see each other's output. Both do a full
   - An expected value that contradicts `TEST_CASES.md`, the plan or the ticket is a code bug.
 - For each changed area, ask whether a simpler version would make branches disappear. Report it only with the simpler code as the fix.
 
-Run a test when it settles a question: `npx vitest run --mode staging --maxWorkers=3 <test path>`.
+Run a test when it settles a question, with the project's test script (e.g. `npx vitest run <test path>`).
 
 ## Proof
 

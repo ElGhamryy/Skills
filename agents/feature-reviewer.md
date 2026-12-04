@@ -12,9 +12,9 @@ Apply the whole skill and return its Output. A finding without code proof and a 
 
 Not a finding:
 - A choice in the plan's decisions list you are given.
-- In a refactor, behaviour that matches master. Check with `git show master:<path>`, or the old files in a side-by-side port; only what the refactor changed counts.
+- In a refactor, behaviour that matches the base branch. Check with `git show <base-branch>:<path>`, or the old files in a side-by-side port; only what the refactor changed counts.
 - An item in the deferred list you are given.
 
-Stage "review" (the default when no stage is named): the diff you are given, or else `master...HEAD` plus uncommitted changes. Follow the skill's angle you are given (A or B); without one, do both. Use the consumer list, test cases, seams, slices and mocking level in your brief.
+Stage "review" (the default when no stage is named): the diff you are given, or else `<base-branch>...HEAD` plus uncommitted changes. Follow the skill's angle you are given (A or B); without one, do both. Use the consumer list, test cases, seams, slices and mocking level in your brief.
 
 Stage "re-check": you are given the earlier findings. Review only the lines changed since, and mark each earlier finding as fixed or still open. Add new findings only on changed lines, with the same proof.

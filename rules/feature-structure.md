@@ -2,7 +2,7 @@
 
 Where files go and how a feature folder is organised. This file is the only place that rule lives. Skills link here and do not restate it.
 
-The model feature is `src/pages/settings/pages/locationManagerPage/`. Older features are flatter (for example a single `hooks/` folder). Match this file for new work, and do not reorganise old features.
+The model feature is `src/pages/<Area>/<model-feature>/`. Older features are flatter (for example a single `hooks/` folder). Match this file for new work, and do not reorganise old features.
 
 ## Where things live
 
@@ -12,11 +12,11 @@ The model feature is `src/pages/settings/pages/locationManagerPage/`. Older feat
 | Reusable component | `src/components/<ComponentName>/` |
 | Shared building blocks | `src/shared/` |
 | Global hook (used by many features) | `src/hooks/useXxx` |
-| Redux state | A Redux Toolkit slice (`createSlice`) in `src/utils/redux/features/<Name>/<Name>Slice.js`, added to the `reducer` map in `src/utils/redux/store/store.js` |
+| Redux state | A Redux Toolkit slice (`createSlice`) in the project's Redux features folder (e.g. `src/store/<Name>/<Name>Slice.js`), added to the store's `reducer` map |
 | API endpoints (Axios) | `src/services/api/<domain>/<domain>.ts` plus sibling `<area>.types.ts` files. Legacy services are `src/services/api/<resource>.js`. |
 | Route | `src/router/routes/<area>Routes.js` |
 | Styles | A `.scss` file next to the component, imported by it |
-| Translations | `src/translation/` |
+| Translations | The project's translation folder |
 
 Colocate everything inside the feature folder. Promote to `src/components/` or `src/shared/` only when a second feature needs it.
 
@@ -48,7 +48,7 @@ src/pages/<Area>/<Feature>/
 ### Naming
 
 - Page entry is `Index.tsx` with a capital `I`. A screen is `<SubFeature>Page.tsx`.
-- A component is a PascalCase folder with a PascalCase file inside (`LocationsTable/LocationsTable.tsx`) and a camelCase stylesheet (`locationsTable.scss`).
+- A component is a PascalCase folder with a PascalCase file inside (`OrdersTable/OrdersTable.tsx`) and a camelCase stylesheet (`ordersTable.scss`).
 - A types file is named by its area, `<area>.types.ts`, never a bare `types.ts` (except one component's own props file).
 - A hook is `useXxx`: `useGetXxx`, `useCreateXxx`, `useUpdateXxx`, `useDeleteXxx`, `useExportXxx`.
 
@@ -60,16 +60,16 @@ A feature's hooks never share one folder. Split them by **what the hook calls**,
 - `mutations/` holds every hook whose body calls `useMutation`.
 - `hooks/` holds everything else: composite and orchestration hooks, `useQueryClient`-only hooks, feature flags, form and handler hooks.
 
-**The primitive decides, never the name.** `useSyncManagedLocations` is a `useMutation` (fired on demand, not cached), so it lives in `mutations/`. A `useGet*` name on a mutation is correct there and worth a one-line comment saying why.
+**The primitive decides, never the name.** `useSyncOrders` is a `useMutation` (fired on demand, not cached), so it lives in `mutations/`. A `useGet*` name on a mutation is correct there and worth a one-line comment saying why.
 
-**`useQueryClient` alone is not a query.** A hook that only invalidates or reads the cache is orchestration and belongs in `hooks/`. See `locationManagerPage/hooks/useHandleLocationManagerError.ts`.
+**`useQueryClient` alone is not a query.** A hook that only invalidates or reads the cache is orchestration and belongs in `hooks/` (e.g. `hooks/useHandleOrdersError.ts`).
 
 **No barrel files** (see [frontend-conventions.md](frontend-conventions.md)). Import a hook by its own path. An `index.ts` per folder only hides which primitive you are reaching for.
 
 ## Tests
 
 - All of a feature's tests sit directly inside one flat `tests/` folder at the feature root. No subfolders, no `__tests__/`, no test files beside the source.
-- Name each test after the source file it covers: `components/LocationsTable/LocationsTable.tsx` has `tests/LocationsTable.test.tsx`.
+- Name each test after the source file it covers: `components/OrdersTable/OrdersTable.tsx` has `tests/OrdersTable.test.tsx`.
 - If two source files in different folders share a name, prefix the test with the parent folder. Do not bring subfolders back.
 - Why: the source tree stays free of test files, and the whole test surface can be browsed in one place.
 
@@ -80,7 +80,6 @@ Organise non-trivial component files into labelled `//#region <Name>` and `//#en
 - Only region what earns it. Small components need none; add regions as a file grows past a scannable size.
 - Rename regions to fit the feature, and keep the coarse order: state, derived values, queries, handlers, setup, effects, JSX.
 - If a ref or value's purpose cannot be made clear by its name, give it a one-line comment saying why it exists, not how it works.
-- Reference: `src/pages/socialListing/QuickSearch/ResultsPage/QuickSearchResultsPage.jsx`.
 
 ## Where types live
 

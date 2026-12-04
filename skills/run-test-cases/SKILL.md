@@ -20,13 +20,13 @@ This skill verifies behavior. It never changes the meaning of a test case, and i
 
 - `TEST_CASES.md` path. It lives in the feature folder (saved there by `generate-test-cases`). Resolve it in this order:
   1. Path given by the user.
-  2. `find src -name TEST_CASES.md` filtered to the Jira key the user mentions, or to the folders changed on the current branch (`git diff --name-only master...HEAD`).
+  2. `find src -name TEST_CASES.md` filtered to the Jira key the user mentions, or to the folders changed on the current branch (`git diff --name-only <base-branch>...HEAD`).
   3. Repo-root `TEST_CASES.md` (legacy location).
   4. If several match or none, ask with `AskUserQuestion`.
 
   Below, `<feature>` means the folder holding that `TEST_CASES.md`.
 
-- App base URL (default: ask; the dev server is usually `npm run dev` or `npm run dev:port --port=<n>`).
+- App base URL (default: ask; the dev server is usually the project's dev script, e.g. `npm run dev`).
 - Optional scope: specific IDs (`TC-001, TC-020`), priority (`Critical/High only`), type (`Functional`, `Validation`, …), or "re-run failed only" (reads the previous `.workflow/TEST_RESULTS.md`).
 
 If any of these is missing and has no safe default, ask once with `AskUserQuestion`, then proceed.
@@ -37,7 +37,7 @@ If any of these is missing and has no safe default, ask once with `AskUserQuesti
 
 1. **Pick a browser.** Default: the in-app browser pane (`mcp__Claude_Browser__*`). Use Chrome DevTools MCP (`mcp__chrome-devtools__*`, load with `ToolSearch`) when a case needs what the pane lacks: saved screenshot files, perf traces, CSS cascade detail, throttling.
 2. **App reachable?** Open the base URL and read the page. If it fails, ask the user to start the dev server (do not start long-running servers yourself unless asked).
-3. **Authentication.** Never type passwords, tokens, or API keys. If the app shows a login screen, ask the user to log in in the browser you opened, then continue. For role-based cases (e.g. Manager vs. non-Manager), ask the user to switch accounts when needed and batch cases by role to minimise switches.
+3. **Authentication.** Never type passwords, tokens, or API keys. If the app shows a login screen, ask the user to log in in the browser you opened, then continue. For role-based cases (e.g. admin vs. viewer), ask the user to switch accounts when needed and batch cases by role to minimise switches.
 4. **Parse `TEST_CASES.md`.** For each `### TC-XXX — <title>` block extract: ID, title, priority, type, source, preconditions, test data, steps, expected result, traceability. Also read the `Gaps / Needs Confirmation` section so related cases can be flagged.
 
 ---
@@ -50,7 +50,7 @@ Assign each case one execution mode:
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | **Auto**                  | Fully verifiable through the UI in the browser                                                                     | Dialog fields, button states, tooltips, validation, navigation, toasts, responsive layout |
 | **Auto + Network**        | UI plus request/response assertions via `list_network_requests` / `get_network_request`                            | Correct payload sent, error response → error alert                                        |
-| **Needs setup**           | Requires a state the user must provide (other role, paused monitor, quota exhausted, in-progress job, second user) | Ask the user to prepare it, or mark Blocked                                               |
+| **Needs setup**           | Requires a state the user must provide (other role, disabled item, quota exhausted, in-progress job, second user) | Ask the user to prepare it, or mark Blocked                                               |
 | **Manual / Out of reach** | Cannot be observed from the browser                                                                                | Email delivery, backend data overrides, quota deduction in DB, cron/socket timing         |
 
 Show the classification as a short table and ask the user (via `AskUserQuestion`) whether to run all Auto cases now and which Needs-setup cases they can prepare.
@@ -123,7 +123,7 @@ Print the summary table in chat and write `<feature>/.workflow/TEST_RESULTS.md` 
 | ------ | ----- | -------- | ----------- | --------- | -------------------------------------- | --------------------------------- |
 | TC-001 | ...   | High     | Functional  | ✅ Pass   |                                        | —                                 |
 | TC-009 | ...   | High     | Validation  | ❌ Fail   | Submit enabled before checkbox checked | [TC-009](test-results/TC-009.png) |
-| TC-047 | ...   | Medium   | Integration | 🖐 Manual | Verify email received for monitor <id> | —                                 |
+| TC-047 | ...   | Medium   | Integration | 🖐 Manual | Verify email received for order <id>   | —                                 |
 
 ## Failures
 
@@ -163,7 +163,7 @@ If the user agrees, loop over the selected failures in priority order. For **eac
    - **Test case is wrong/outdated** (e.g. copy changed intentionally) → propose a `TEST_CASES.md` edit instead of a code change.
    - **Linked to a GAP / Needs confirmation** → do not change code; explain the conflict and ask the user which behavior is correct.
    - **Environment/data issue** → report it; no code change.
-2. **Propose** — explain in 2–4 lines: root cause, the file(s) to change, and the intended fix. Follow `CLAUDE.md` and every file in `.claude/rules/`, with i18n in both `En` and `Ar` and no hardcoded values.
+2. **Propose** — explain in 2–4 lines: root cause, the file(s) to change, and the intended fix. Follow `CLAUDE.md` and every file in `.claude/rules/`, with every new string translated in every supported language and no hardcoded values.
 3. **Red first** — for an app bug in logic reachable at a seam (a page, a key component, a hook other files call), add a unit test in the feature's `tests/` that fails for the same reason, following `test-feature`. Run it and confirm it fails. Skip this for CSS, layout and copy bugs, and say so.
 4. **Apply** — make the minimal change. Do not touch unrelated code.
 5. **Verify** — read this fix's diff against `CLAUDE.md` and `.claude/rules/` and fix any break. Then rerun the red-first unit test (it must pass now), then reload the page and re-run **this** test case in the browser; save the new screenshot as `<feature>/.workflow/test-results/TC-XXX-after-fix.png` (keep the original `TC-XXX.png` as "before"). Also quickly re-run any already-passing cases that touch the same component, to catch regressions.
@@ -179,7 +179,7 @@ If the user agrees, loop over the selected failures in priority order. For **eac
 
    | ID     | Root cause                         | Files changed               | Result            | User decision |
    | ------ | ---------------------------------- | --------------------------- | ----------------- | ------------- |
-   | TC-009 | Submit not bound to checkbox state | UpdatePostMetricsDialog.tsx | ✅ Pass on re-run | Accepted      |
+   | TC-009 | Submit not bound to checkbox state | EditOrderDialog.tsx         | ✅ Pass on re-run | Accepted      |
    ```
 
 Never move to the next case without the user's decision on the current one. Never batch several fixes into one confirmation.

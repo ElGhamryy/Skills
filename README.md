@@ -54,6 +54,14 @@ rules/              # Shared coding rules the skills expect to find in a project
 | [review-checklist](rules/review-checklist.md) | The checklist `feature-review` reviews against. |
 | [design-system](rules/design-system.md) | Design system rules: import from the DS, not from MUI. |
 
+## Placeholders
+
+Replace these after copying into a project:
+
+- `<model-feature>`: path to a well-built feature in your app that new work should copy.
+- `<base-branch>`: your main branch, e.g. `main`.
+- `PROJ-123`, `your-org.atlassian.net`: your Jira project key and site.
+
 ## Not included
 
 The workflow also uses two skills that are not in this repo:
